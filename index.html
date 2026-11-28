@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#047857" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GrabToda" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>GrabToda — CBSUA Pili TODA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .leaflet-container { font-family: inherit; z-index: 1; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-[100dvh] flex justify-center">
+  <div class="w-full max-w-md md:max-w-5xl lg:max-w-6xl mx-auto min-h-[100dvh] md:my-4 md:min-h-[calc(100dvh-2rem)] md:rounded-3xl bg-white shadow-xl flex flex-col relative overflow-hidden">
+    <!-- SIGN IN VIEW -->
+    <section id="view-signin" class="flex-1 flex flex-col justify-between bg-gradient-to-b from-emerald-700 via-emerald-700 to-emerald-800 text-white p-5 sm:p-8 overflow-y-auto">
+      <div class="pt-4 md:pt-8 w-full max-w-md mx-auto my-auto space-y-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center font-black text-xl tracking-tight shadow-sm">GT</div>
+          <div>
+            <h1 class="text-2xl font-black leading-none">GrabToda</h1>
+            <p class="text-xs text-emerald-100 mt-1">TODA-Exclusive Tricycle Dispatch</p>
+          </div>
+        </div>
+
+        <div class="bg-white text-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 id="auth-title" class="text-lg font-bold text-slate-900">Sign in to GrabToda</h2>
+              <p id="auth-subtitle" class="text-xs text-slate-500 mt-0.5">Choose your account type and sign in below.</p>
+            </div>
+            <div class="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+              <button type="button" id="mode-signin-btn" onclick="setAuthMode('signin')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">Sign In</button>
+              <button type="button" id="mode-register-btn" onclick="setAuthMode('register')" class="px-2.5 py-1 rounded-md text-slate-500">Register</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="role-choice-passenger" onclick="selectSignInRole('passenger')" class="py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition">Passenger</button>
+            <button type="button" id="role-choice-driver" onclick="selectSignInRole('driver')" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition">Driver</button>
+          </div>
+
+          <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+            <div id="register-name-wrap" class="hidden">
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">FULL NAME</label>
+              <input id="signin-name" type="text" placeholder="e.g. Juan Dela Cruz" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">EMAIL OR MOBILE NUMBER</label>
+              <input id="signin-identifier" type="text" required placeholder="e.g. name@email.com or 0917..." class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">PASSWORD / PIN</label>
+              <input id="signin-password" type="password" required placeholder="Enter password (min 4 chars)" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div id="register-driver-fields" class="hidden grid grid-cols-3 gap-2 pt-1">
+              <div class="col-span-3">
+                <label class="text-[11px] font-semibold text-slate-600 block mb-1">TODA ASSOCIATION</label>
+                <select id="reg-toda" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                  <option value="CBSUA-TODA">CBSUA-TODA</option>
+                  <option value="CENTRO-PILI-TODA">CENTRO-PILI-TODA</option>
+                  <option value="CAROYROYAN-TODA">CAROYROYAN-TODA</option>
+                </select>
+              </div>
+              <div class="col-span-1">
+                <label class="text-[11px] font-semibold text-slate-600 block mb-1">BODY #</label>
+                <input id="reg-body" type="text" placeholder="088" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+              </div>
+              <div class="col-span-2">
+                <label class="text-[11px] font-semibold text-slate-600 block mb-1">PLATE NUMBER</label>
+                <input id="reg-plate" type="text" placeholder="e.g. NE-5521" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+              </div>
+              <div class="col-span-3">
+                <label class="text-[11px] font-semibold text-slate-600 block mb-1">DRIVER'S LICENSE #</label>
+                <input id="reg-license" type="text" placeholder="e.g. E01-23-004512" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+              </div>
+            </div>
+            <div id="register-passenger-fields" class="hidden">
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">CBSUA STUDENT ID # (OPTIONAL)</label>
+              <input id="reg-student-id" type="text" placeholder="e.g. 2024-00123" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+            </div>
+            <p id="signin-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+            <button id="signin-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm transition">Sign In as Passenger</button>
+          </form>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-emerald-200 pt-4">CBSUA Pili • Naga–Pili Boundary ↔ Centro Pili</p>
+    </section>
+
+    <!-- APP SHELL (Hidden until signed in) -->
+    <div id="app-shell" class="hidden flex-1 flex-col min-h-[100dvh] md:min-h-0">
+    <!-- Header & User Info -->
+    <header class="bg-emerald-700 text-white px-4 md:px-6 pt-3 pb-3 shadow-sm z-10">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/15 flex items-center justify-center font-black text-sm">GT</div>
+          <div>
+            <h1 class="text-base md:text-lg font-bold leading-none">GrabToda</h1>
+            <p id="user-subtitle" class="text-[11px] md:text-xs text-emerald-100 mt-0.5">Signed in</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="trip-badge" class="hidden text-[10px] font-semibold uppercase tracking-wider bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full"></span>
+          <span id="role-badge" class="text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white px-2 py-0.5 rounded-full"></span>
+          <button onclick="signOut()" class="text-[11px] font-semibold bg-emerald-800/80 hover:bg-emerald-900 px-2.5 py-1 rounded-lg">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PASSENGER VIEW (Stacked on CP, Side-by-side on Laptop/Desktop) -->
+    <section id="view-passenger" class="flex-1 flex flex-col md:grid md:grid-cols-12 bg-slate-50 overflow-y-auto">
+      <div class="relative h-64 sm:h-72 md:h-auto md:min-h-[520px] md:col-span-7 lg:col-span-8 w-full p-3 pb-0 md:p-4 md:pr-0">
+        <div id="map" class="w-full h-full rounded-2xl border border-slate-200"></div>
+        <div id="pin-controls" class="absolute top-5 left-5 md:top-6 md:left-6 z-[400] bg-white/95 backdrop-blur px-2 py-1 rounded-full shadow-md flex gap-1 border border-slate-200">
+          <button onclick="setPinTarget('pickup')" id="btn-pin-pickup" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white">Tap Map: Pickup</button>
+          <button onclick="setPinTarget('dropoff')" id="btn-pin-dropoff" class="text-[11px] font-semibold px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-100">Tap Map: Drop-off</button>
+        </div>
+      </div>
+
+      <div class="p-3 md:p-4 md:col-span-5 lg:col-span-4 flex-1 flex flex-col gap-3">
+        <!-- Booking Form -->
+        <div id="booking-card" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+          <div class="space-y-2">
+            <div>
+              <label class="text-[11px] font-semibold text-emerald-700 block mb-1">PICKUP TODA LANDMARK</label>
+              <select id="pickup-select" onchange="onLandmarkSelect('pickup')" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-red-600 block mb-1">DROP-OFF LANDMARK</label>
+              <select id="dropoff-select" onchange="onLandmarkSelect('dropoff')" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50"></select>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-600 block mb-1">LANDMARK NOTE (FOR DRIVER)</label>
+              <input id="landmark-note" type="text" value="Waiting near CBSUA Main Gate" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+            </div>
+          </div>
+
+          <div id="zone-status" class="text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-between">
+            <span>CBSUA–Pili TODA Zone (3.8 km radius)</span>
+            <span class="text-[10px] font-bold uppercase">In Zone</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setRideType('shared')" id="btn-shared" class="p-2.5 rounded-xl border border-emerald-600 bg-emerald-50 text-left">
+              <div class="text-xs font-bold text-slate-800">Shared / Regular</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">₱15 min base fare / each</div>
+            </button>
+            <button onclick="setRideType('solo')" id="btn-solo" class="p-2.5 rounded-xl border border-slate-200 bg-white text-left">
+              <div class="text-xs font-bold text-slate-800">Solo / Special</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">₱25–₱30 CBSUA ↔ Centro</div>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setPaymentMethod('cash')" id="btn-pay-cash" class="py-2 px-3 rounded-xl border border-emerald-600 bg-emerald-50 text-xs font-bold text-emerald-800">Cash</button>
+            <button onclick="setPaymentMethod('gcash')" id="btn-pay-gcash" class="py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600">GCash / Maya</button>
+          </div>
+
+          <label class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <span class="text-xs font-medium text-slate-700">Extra Cargo / Market Groceries</span>
+            <input id="cargo-checkbox" type="checkbox" onchange="recalculateFare()" class="w-4 h-4 accent-emerald-600" />
+          </label>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div>
+              <p id="route-meta" class="text-[11px] text-slate-500">Calculating route...</p>
+              <p id="fare-display" class="text-2xl font-black text-emerald-700">₱15</p>
+            </div>
+            <button onclick="bookTricycle()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-sm">Book Tricycle</button>
+          </div>
+        </div>
+
+        <!-- Active Trip Card -->
+        <div id="active-trip-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex-col gap-3"></div>
+      </div>
+    </section>
+
+    <!-- DRIVER VIEW -->
+    <section id="view-driver" class="hidden p-4 md:p-6 flex-1 bg-slate-50 flex-col gap-3 md:max-w-2xl md:mx-auto w-full overflow-y-auto"></section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="hidden p-4 md:p-6 flex-1 bg-slate-50 flex-col gap-4 md:max-w-4xl md:mx-auto w-full overflow-y-auto"></section>
+    </div>
+  </div>
+
+  <script>
+    const ZONE_CENTER = { lat: 13.5817, lng: 123.2618, radiusKm: 3.8 };
+
+    const LANDMARKS = [
+      { id: "lm-1", name: "CBSUA Main Gate (San Jose, Pili)", toda: "CBSUA-TODA", lat: 13.5817, lng: 123.2618 },
+      { id: "lm-2", name: "Centro Pili Public Market / Terminal", toda: "CENTRO-PILI-TODA", lat: 13.5542, lng: 123.2753 },
+      { id: "lm-3", name: "CBSUA College of Agriculture / Dorms", toda: "CBSUA-TODA", lat: 13.5838, lng: 123.2645 },
+      { id: "lm-4", name: "Pili Municipal Hall / St. Raphael Parish", toda: "CENTRO-PILI-TODA", lat: 13.5568, lng: 123.2738 },
+      { id: "lm-5", name: "Caroyroyan Barangay Hall / Junction", toda: "CAROYROYAN-TODA", lat: 13.5712, lng: 123.2815 },
+      { id: "lm-6", name: "Naga–Pili Boundary (Maharlika Hwy)", toda: "CBSUA-TODA", lat: 13.6045, lng: 123.2510 }
+    ];
+
+    const ACCOUNTS = [
+      { identifier: "passenger@grabtoda.ph", phone: "09170000001", password: "1234", role: "passenger", name: "Maria Santos" },
+      { identifier: "junrey@toda.ph", phone: "09171010042", password: "1234", role: "driver", driverId: "drv-1", name: "Kuya Junrey Mendoza" },
+      { identifier: "arnel@toda.ph", phone: "09171020108", password: "1234", role: "driver", driverId: "drv-2", name: "Kuya Arnel Bautista" },
+      { identifier: "danilo@toda.ph", phone: "09171030019", password: "1234", role: "driver", driverId: "drv-3", name: "Kuya Danilo Reyes" },
+      { identifier: "ruel@toda.ph", phone: "09171040077", password: "1234", role: "driver", driverId: "drv-4", name: "Kuya Ruel Villanueva" },
+      { identifier: "admin@grabtoda.ph", phone: "09179999999", password: "admin123", role: "admin", name: "Pili TODA Admin" }
+    ];
+
+    const state = {
+      currentUser: null,
+      role: "passenger",
+      pinTarget: "pickup",
+      pickup: { ...LANDMARKS[0], label: LANDMARKS[0].name },
+      dropoff: { ...LANDMARKS[1], label: LANDMARKS[1].name },
+      rideType: "shared",
+      paymentMethod: "cash",
+      distanceKm: 3.4,
+      durationMin: 8,
+      routeCoords: [[LANDMARKS[0].lat, LANDMARKS[0].lng], [LANDMARKS[1].lat, LANDMARKS[1].lng]],
+      fareRules: { baseFare: 15, baseKm: 2, perKmRate: 5, soloBaseFare: 25, soloMaxFare: 30, cargoFee: 10 },
+      drivers: [
+        { id: "drv-1", name: "Kuya Junrey Mendoza", todaName: "CBSUA-TODA", bodyNumber: "042", plateNumber: "NB-4821", licenseNumber: "E01-21-004821", queueOrder: 1, isVerified: true, isOnline: true, lat: 13.5812, lng: 123.2624 },
+        { id: "drv-2", name: "Kuya Arnel Bautista", todaName: "CENTRO-PILI-TODA", bodyNumber: "108", plateNumber: "NC-9104", licenseNumber: "E01-19-009104", queueOrder: 1, isVerified: true, isOnline: true, lat: 13.5562, lng: 123.2741 },
+        { id: "drv-3", name: "Kuya Danilo Reyes", todaName: "CAROYROYAN-TODA", bodyNumber: "019", plateNumber: "NA-3370", licenseNumber: "E01-22-003370", queueOrder: 1, isVerified: false, isOnline: false, lat: 13.5712, lng: 123.2815 },
+        { id: "drv-4", name: "Kuya Ruel Villanueva", todaName: "CBSUA-TODA", bodyNumber: "077", plateNumber: "ND-7745", licenseNumber: "E01-20-007745", queueOrder: 2, isVerified: true, isOnline: true, lat: 13.5841, lng: 123.2636 }
+      ],
+      currentDriverId: "drv-1",
+      demoMode: true,
+      autoDispatch: true,
+      liveEtaMin: null,
+      activeTrip: null,
+      tripHistory: []
+    };
+
+    // Leaflet Setup (Esri World Street Map: no API key required, works on file:// and localhost)
+    const map = L.map("map", { zoomControl: false }).setView([ZONE_CENTER.lat, ZONE_CENTER.lng], 13);
+    const primaryTiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri",
+      maxZoom: 19
+    }).addTo(map);
+
+    let fallbackLoaded = false;
+    primaryTiles.on("tileerror", () => {
+      if (fallbackLoaded) return;
+      fallbackLoaded = true;
+      map.removeLayer(primaryTiles);
+      L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors, HOT"
+      }).addTo(map);
+    });
+
+    function pinIcon(color, text) {
+      return L.divIcon({
+        className: "",
+        html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
+          <div style="background:${color};color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,0.3);white-space:nowrap;">${text}</div>
+          <div style="width:12px;height:12px;background:${color};border:2px solid #fff;border-radius:999px;margin-top:2px;"></div>
+        </div>`,
+        iconSize: [0, 0], iconAnchor: [0, 0]
+      });
+    }
+
+    // Service Zone Boundary (CBSUA Pili: Naga-Pili Boundary <-> Centro Pili)
+    L.circle([ZONE_CENTER.lat, ZONE_CENTER.lng], {
+      radius: ZONE_CENTER.radiusKm * 1000,
+      color: "#059669",
+      weight: 2,
+      dashArray: "6 6",
+      fillColor: "#10b981",
+      fillOpacity: 0.06
+    }).addTo(map).bindPopup("<b>CBSUA–Pili TODA Zone</b><br>Naga–Pili Boundary ↔ Centro Pili");
+
+    const pickupMarker = L.marker([state.pickup.lat, state.pickup.lng], { icon: pinIcon("#059669", "PICKUP") }).addTo(map);
+    const dropoffMarker = L.marker([state.dropoff.lat, state.dropoff.lng], { icon: pinIcon("#dc2626", "DROP-OFF") }).addTo(map);
+    let routeLine = L.polyline(state.routeCoords, { color: "#059669", weight: 5, opacity: 0.85 }).addTo(map);
+    const driverMarkers = {};
+
+    map.on("click", (e) => {
+      if (state.activeTrip) return;
+      const pt = { lat: Number(e.latlng.lat.toFixed(5)), lng: Number(e.latlng.lng.toFixed(5)), label: `Pinned (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})` };
+      if (state.pinTarget === "pickup") state.pickup = pt;
+      else state.dropoff = pt;
+      populateSelects();
+      updateRoute();
+    });
+
+    function haversineKm(a, b) {
+      const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+
+    async function updateRoute() {
+      pickupMarker.setLatLng([state.pickup.lat, state.pickup.lng]);
+      dropoffMarker.setLatLng([state.dropoff.lat, state.dropoff.lng]);
+      map.fitBounds([[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]], { padding: [40, 40], maxZoom: 16 });
+
+      document.getElementById("route-meta").textContent = "Calculating OSRM route...";
+      try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${state.pickup.lng},${state.pickup.lat};${state.dropoff.lng},${state.dropoff.lat}?overview=full&geometries=geojson`);
+        const data = await res.json();
+        const route = data.routes[0];
+        state.routeCoords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+        state.distanceKm = Math.max(0.2, Number((route.distance / 1000).toFixed(2)));
+        state.durationMin = Math.max(1, Math.round(route.duration / 60));
+      } catch {
+        state.routeCoords = [[state.pickup.lat, state.pickup.lng], [state.dropoff.lat, state.dropoff.lng]];
+        state.distanceKm = Math.max(0.2, Number((haversineKm(state.pickup, state.dropoff) * 1.25).toFixed(2)));
+        state.durationMin = Math.max(2, Math.round((state.distanceKm / 20) * 60));
+      }
+      routeLine.setLatLngs(state.routeCoords);
+      recalculateFare();
+    }
+
+    function computeFare() {
+      const r = state.fareRules;
+      const extraKm = Math.max(0, state.distanceKm - r.baseKm);
+      let base = r.baseFare + extraKm * r.perKmRate;
+      if (state.rideType === "solo") {
+        base = state.distanceKm >= 2.5 ? r.soloMaxFare : r.soloBaseFare;
+      }
+      const cargo = document.getElementById("cargo-checkbox").checked ? r.cargoFee : 0;
+      return Math.round(base + cargo);
+    }
+
+    function recalculateFare() {
+      const fare = computeFare();
+      const payLabel = state.paymentMethod === "gcash" ? "GCash / Maya" : "Cash";
+      document.getElementById("route-meta").textContent = `${state.distanceKm} km • ~${state.durationMin} min • ${payLabel}`;
+      document.getElementById("fare-display").textContent = `₱${fare}`;
+    }
+
+    function populateSelects() {
+      ["pickup", "dropoff"].forEach((key) => {
+        const sel = document.getElementById(`${key}-select`);
+        const current = state[key];
+        let html = "";
+        if (!LANDMARKS.some((l) => l.name === current.label)) {
+          html += `<option value="custom" selected>${current.label}</option>`;
+        }
+        LANDMARKS.forEach((l) => {
+          html += `<option value="${l.id}" ${l.name === current.label ? "selected" : ""}>${l.name} (${l.toda})</option>`;
+        });
+        sel.innerHTML = html;
+      });
+    }
+
+    function onLandmarkSelect(key) {
+      const val = document.getElementById(`${key}-select`).value;
+      const lm = LANDMARKS.find((l) => l.id === val);
+      if (lm) { state[key] = { ...lm, label: lm.name }; updateRoute(); }
+    }
+
+    function setPinTarget(target) {
+      state.pinTarget = target;
+      document.getElementById("btn-pin-pickup").className = target === "pickup" ? "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white" : "text-[11px] font-semibold px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-100";
+      document.getElementById("btn-pin-dropoff").className = target === "dropoff" ? "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-red-600 text-white" : "text-[11px] font-semibold px-2.5 py-1 rounded-full text-slate-600 hover:bg-slate-100";
+    }
+
+    function setRideType(type) {
+      state.rideType = type;
+      document.getElementById("btn-shared").className = type === "shared" ? "p-2.5 rounded-xl border border-emerald-600 bg-emerald-50 text-left" : "p-2.5 rounded-xl border border-slate-200 bg-white text-left";
+      document.getElementById("btn-solo").className = type === "solo" ? "p-2.5 rounded-xl border border-emerald-600 bg-emerald-50 text-left" : "p-2.5 rounded-xl border border-slate-200 bg-white text-left";
+      recalculateFare();
+    }
+
+    function setPaymentMethod(method) {
+      state.paymentMethod = method;
+      document.getElementById("btn-pay-cash").className = method === "cash" ? "py-2 px-3 rounded-xl border border-emerald-600 bg-emerald-50 text-xs font-bold text-emerald-800" : "py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600";
+      document.getElementById("btn-pay-gcash").className = method === "gcash" ? "py-2 px-3 rounded-xl border border-blue-600 bg-blue-50 text-xs font-bold text-blue-800" : "py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600";
+      recalculateFare();
+    }
+
+    function resolvePickupToda(pt) {
+      if (pt.toda) return pt.toda;
+      let best = LANDMARKS[0];
+      let bestDist = Infinity;
+      LANDMARKS.forEach((l) => {
+        const d = haversineKm(pt, l);
+        if (d < bestDist) { bestDist = d; best = l; }
+      });
+      return best.toda;
+    }
+
+    function bookTricycle() {
+      state.activeTrip = {
+        id: `TRIP-${Math.floor(1000 + Math.random() * 9000)}`,
+        pickup: state.pickup,
+        pickupToda: resolvePickupToda(state.pickup),
+        dropoff: state.dropoff,
+        landmarkNote: document.getElementById("landmark-note").value,
+        rideType: state.rideType,
+        paymentMethod: state.paymentMethod,
+        hasCargo: document.getElementById("cargo-checkbox").checked,
+        distanceKm: state.distanceKm,
+        fare: computeFare(),
+        status: "searching",
+        driverId: null,
+        expiresAt: Date.now() + 15 * 60 * 1000,
+        createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      };
+      renderAll();
+    }
+
+    function acceptTrip(driverId) {
+      if (state.activeTrip && state.activeTrip.status === "searching") {
+        state.activeTrip.status = "assigned";
+        state.activeTrip.driverId = driverId;
+        renderAll();
+      }
+    }
+
+    function advanceTrip() {
+      const order = ["searching", "assigned", "arrived", "ongoing", "completed"];
+      const idx = order.indexOf(state.activeTrip.status);
+      if (idx < order.length - 1) {
+        state.activeTrip.status = order[idx + 1];
+        if (state.activeTrip.status === "completed") state.tripHistory.unshift({ ...state.activeTrip });
+        renderAll();
+      }
+    }
+
+    function resetTrip() {
+      state.activeTrip = null;
+      renderAll();
+    }
+
+    let selectedSignInRole = "passenger";
+    let authMode = "signin";
+    const USERS_KEY = "grabtoda_pili_users_v1";
+
+    function loadRegisteredUsers() {
+      try {
+        const raw = localStorage.getItem(USERS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return [];
+    }
+
+    function saveRegisteredUser(user) {
+      const list = loadRegisteredUsers();
+      list.push(user);
+      try { localStorage.setItem(USERS_KEY, JSON.stringify(list)); } catch {}
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("mode-signin-btn").className = mode === "signin" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500";
+      document.getElementById("mode-register-btn").className = mode === "register" ? "px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm" : "px-2.5 py-1 rounded-md text-slate-500";
+      document.getElementById("auth-title").textContent = mode === "signin" ? "Sign in to GrabToda" : "Create GrabToda Account";
+      document.getElementById("auth-subtitle").textContent = mode === "signin" ? "Choose your account type and sign in below." : "Register as a Passenger or TODA Driver.";
+      updateAuthFormUI();
+    }
+
+    function updateAuthFormUI() {
+      const labels = { passenger: "Passenger", driver: "Driver" };
+      const isReg = authMode === "register";
+      document.getElementById("register-name-wrap").classList.toggle("hidden", !isReg);
+      document.getElementById("register-driver-fields").classList.toggle("hidden", !(isReg && selectedSignInRole === "driver"));
+      document.getElementById("register-passenger-fields").classList.toggle("hidden", !(isReg && selectedSignInRole === "passenger"));
+      document.getElementById("signin-name").required = isReg;
+      document.getElementById("signin-submit-btn").textContent = `${isReg ? "Create Account" : "Sign In"} as ${labels[selectedSignInRole]}`;
+      document.getElementById("signin-error").classList.add("hidden");
+    }
+
+    function selectSignInRole(role) {
+      selectedSignInRole = role;
+      const styles = {
+        passenger: "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition",
+        driver: "py-2 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition"
+      };
+      ["passenger", "driver"].forEach((r) => {
+        document.getElementById(`role-choice-${r}`).className =
+          r === role ? styles[r] : "py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition";
+      });
+      const placeholders = {
+        passenger: "e.g. maria@email.com or 0917...",
+        driver: "e.g. driver@toda.ph or 0917..."
+      };
+      document.getElementById("signin-identifier").placeholder = placeholders[role];
+      updateAuthFormUI();
+    }
+
+    function authenticate(identifier, password, chosenRole) {
+      const cleanId = identifier.trim().toLowerCase();
+      const allAccounts = [...ACCOUNTS, ...loadRegisteredUsers()];
+      const matched = allAccounts.find(
+        (acc) => acc.identifier.toLowerCase() === cleanId || (acc.phone && acc.phone === cleanId)
+      );
+      if (matched) {
+        if (matched.password !== password) {
+          return { error: "Incorrect password/PIN for this account." };
+        }
+        // Admin email is automatically recognized regardless of Passenger/Driver toggle
+        if (matched.role === "admin") {
+          return { user: matched };
+        }
+        if (chosenRole && matched.role !== chosenRole) {
+          return { error: `This account is registered as "${matched.role.toUpperCase()}". Please select ${matched.role.toUpperCase()} above.` };
+        }
+        return { user: matched };
+      }
+      if (cleanId.length >= 4 && password.length >= 4) {
+        const display = cleanId.includes("@") ? cleanId.split("@")[0] : cleanId;
+        const role = chosenRole || "passenger";
+        return {
+          user: {
+            identifier: cleanId,
+            role,
+            driverId: role === "driver" ? state.drivers[0].id : undefined,
+            name: role === "driver" ? `Driver (${display})` : role === "admin" ? `Admin (${display})` : `Passenger (${display})`
+          }
+        };
+      }
+      return { error: "Please enter a valid email/mobile and password (min 4 chars)." };
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const identifier = document.getElementById("signin-identifier").value.trim();
+      const password = document.getElementById("signin-password").value;
+      const errEl = document.getElementById("signin-error");
+
+      if (authMode === "register") {
+        if (selectedSignInRole === "admin") {
+          errEl.textContent = "Admin accounts cannot be self-registered. Please sign in with Admin credentials.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const name = document.getElementById("signin-name").value.trim();
+        if (name.length < 2 || identifier.length < 4 || password.length < 4) {
+          errEl.textContent = "Please fill in your full name, valid email/mobile, and a 4+ char password/PIN.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const allAccounts = [...ACCOUNTS, ...loadRegisteredUsers()];
+        if (allAccounts.some((a) => a.identifier.toLowerCase() === identifier.toLowerCase())) {
+          errEl.textContent = "An account with that email/mobile already exists. Please Sign In instead.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        let driverId;
+        let studentId;
+        if (selectedSignInRole === "passenger") {
+          studentId = document.getElementById("reg-student-id").value.trim() || undefined;
+        }
+        if (selectedSignInRole === "driver") {
+          const todaName = document.getElementById("reg-toda").value;
+          const bodyNumber = document.getElementById("reg-body").value.trim() || String(Math.floor(100 + Math.random() * 899));
+          const plateNumber = document.getElementById("reg-plate").value.trim().toUpperCase() || "NEW-001";
+          const licenseNumber = document.getElementById("reg-license").value.trim().toUpperCase() || "PENDING-LIC";
+          const todaDrivers = state.drivers.filter((d) => d.todaName === todaName);
+          driverId = `drv-${Date.now()}`;
+          state.drivers.push({
+            id: driverId,
+            name,
+            todaName,
+            bodyNumber,
+            plateNumber,
+            licenseNumber,
+            queueOrder: todaDrivers.length + 1,
+            isVerified: false,
+            isOnline: false,
+            lat: ZONE_CENTER.lat,
+            lng: ZONE_CENTER.lng
+          });
+          broadcastSync();
+        }
+        const newUser = { identifier, password, role: selectedSignInRole, driverId, studentId, name };
+        saveRegisteredUser(newUser);
+        errEl.classList.add("hidden");
+        applySignedInUser(newUser);
+        return;
+      }
+
+      const result = authenticate(identifier, password, selectedSignInRole);
+      if (result.error) {
+        errEl.textContent = result.error;
+        errEl.classList.remove("hidden");
+        return;
+      }
+      errEl.classList.add("hidden");
+      applySignedInUser(result.user);
+    }
+
+    function applySignedInUser(user) {
+      state.currentUser = user;
+      if (user.role === "driver" && user.driverId) {
+        state.currentDriverId = user.driverId;
+      }
+      document.getElementById("view-signin").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("flex");
+      document.getElementById("user-subtitle").textContent = user.name;
+      document.getElementById("role-badge").textContent = user.role;
+      switchRole(user.role);
+    }
+
+    function signOut() {
+      state.currentUser = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("flex");
+      document.getElementById("view-signin").classList.remove("hidden");
+      document.getElementById("signin-error").classList.add("hidden");
+    }
+
+    function switchRole(role) {
+      state.role = role;
+      ["passenger", "driver", "admin"].forEach((r) => {
+        const el = document.getElementById(`view-${r}`);
+        el.classList.toggle("hidden", r !== role);
+        if (r === "passenger") {
+          el.classList.toggle("flex", r === role);
+          el.classList.toggle("md:grid", r === role);
+        } else {
+          el.classList.toggle("flex", r === role);
+        }
+      });
+      if (role === "passenger") setTimeout(() => map.invalidateSize(), 150);
+      renderAll();
+    }
+
+    window.addEventListener("resize", () => {
+      if (state.currentUser && state.role === "passenger") {
+        map.invalidateSize();
+      }
+    });
+
+    function renderDriverMarkers() {
+      Object.values(driverMarkers).forEach((m) => map.removeLayer(m));
+      state.drivers.filter((d) => d.isOnline && d.isVerified).forEach((d) => {
+        const isAssigned = state.activeTrip && state.activeTrip.driverId === d.id;
+        driverMarkers[d.id] = L.marker([d.lat, d.lng], {
+          icon: pinIcon(isAssigned ? "#7c3aed" : "#0284c7", isAssigned ? `#${d.bodyNumber}` : "TODA")
+        }).addTo(map).bindPopup(`<b>${d.todaName} #${d.bodyNumber}</b><br>${d.name}<br>Plate: ${d.plateNumber}`);
+      });
+    }
+
+    function renderAll() {
+      renderDriverMarkers();
+      const badge = document.getElementById("trip-badge");
+      if (state.activeTrip) {
+        badge.textContent = state.activeTrip.status;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      // Passenger active trip card
+      const bookingCard = document.getElementById("booking-card");
+      const tripCard = document.getElementById("active-trip-card");
+      const pinControls = document.getElementById("pin-controls");
+      if (!state.activeTrip) {
+        bookingCard.classList.remove("hidden");
+        tripCard.classList.add("hidden");
+        pinControls.classList.remove("hidden");
+      } else {
+        bookingCard.classList.add("hidden");
+        tripCard.classList.remove("hidden");
+        tripCard.classList.add("flex");
+        pinControls.classList.add("hidden");
+
+        const t = state.activeTrip;
+        const drv = t.driverId ? state.drivers.find((d) => d.id === t.driverId) : null;
+        const firstInLine = state.drivers
+          .filter((d) => d.isOnline && d.isVerified && d.todaName === t.pickupToda)
+          .sort((a, b) => (a.queueOrder || 99) - (b.queueOrder || 99))[0];
+        const steps = ["assigned", "arrived", "ongoing", "completed"];
+        const order = ["searching", ...steps];
+        const payLabel = t.paymentMethod === "gcash" ? "GCash / Maya" : "Cash";
+        const remSec = t.expiresAt ? Math.max(0, Math.floor((t.expiresAt - Date.now()) / 1000)) : 900;
+        const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
+        const ss = String(remSec % 60).padStart(2, "0");
+
+        tripCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">${t.id} • ${t.pickupToda}</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 uppercase">${t.status}</span>
+          </div>
+          ${t.status === "searching" ? `
+            <div class="py-3 text-center space-y-2">
+              <p class="text-sm font-bold text-slate-800">Waiting for ${t.pickupToda} Queue #1...</p>
+              <p class="text-xs text-slate-500">Accept window: <b id="trip-countdown" class="text-emerald-700 font-mono">${mm}:${ss}</b></p>
+              ${firstInLine ? `<button onclick="acceptTrip('${firstInLine.id}')" class="text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-xl">Simulate Queue #1 Accept (${firstInLine.todaName} #${firstInLine.bodyNumber})</button>` : `<p class="text-xs text-amber-700 font-semibold">No online verified drivers in ${t.pickupToda} right now.</p>`}
+            </div>
+          ` : ""}
+          ${drv ? `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[11px] font-bold text-emerald-700">${drv.todaName} • VERIFIED</p>
+                  <p class="text-sm font-bold text-slate-900">${drv.name}</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-black text-emerald-800 leading-none">#${drv.bodyNumber}</div>
+                  <div class="text-[11px] font-mono text-slate-600">${drv.plateNumber}</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-600 flex justify-between pt-1.5 border-t border-emerald-200">
+                <span>Verify Body # before boarding</span>
+                <span class="font-bold text-slate-900">₱${t.fare} (${payLabel})</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1.5">
+                <button onclick="shareRideDetails()" class="py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">Share Ride Details</button>
+                <button onclick="triggerSOS()" class="py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-bold">SOS / Emergency</button>
+              </div>
+            </div>
+          ` : ""}
+          <div class="grid grid-cols-4 gap-1 text-center">
+            ${steps.map((s) => `<div class="py-1.5 rounded-lg text-[10px] font-bold capitalize ${order.indexOf(t.status) >= order.indexOf(s) ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-400"}">${s}</div>`).join("")}
+          </div>
+          ${t.status === "completed" ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+              <span class="text-xs font-semibold text-amber-900">Trip Completed — ${payLabel} ₱${t.fare} Paid</span>
+              <button onclick="resetTrip()" class="text-xs font-bold text-emerald-700">New Ride</button>
+            </div>
+          ` : ""}
+        `;
+      }
+
+      // Driver View
+      const drv = state.drivers.find((d) => d.id === state.currentDriverId) || state.drivers[0];
+      const sameToda = state.activeTrip && state.activeTrip.pickupToda === drv.todaName;
+      const canAccept = drv.isOnline && drv.isVerified && state.activeTrip && state.activeTrip.status === "searching" && sameToda;
+      const isMine = state.activeTrip && state.activeTrip.driverId === drv.id;
+      document.getElementById("view-driver").innerHTML = `
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-500 uppercase">Active Driver • Queue #${drv.queueOrder || 1}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${drv.isVerified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${drv.isVerified ? "Verified TODA" : "Pending Admin"}</span>
+          </div>
+          <select onchange="state.currentDriverId=this.value;renderAll()" class="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+            ${state.drivers.map((d) => `<option value="${d.id}" ${d.id === drv.id ? "selected" : ""}>${d.name} — ${d.todaName} #${d.bodyNumber} (Q#${d.queueOrder || 1})</option>`).join("")}
+          </select>
+          <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl text-center">
+            <div><p class="text-[10px] text-slate-400 font-semibold">TODA</p><p class="text-xs font-bold">${drv.todaName}</p></div>
+            <div><p class="text-[10px] text-slate-400 font-semibold">BODY #</p><p class="text-sm font-black text-emerald-700">#${drv.bodyNumber}</p></div>
+            <div><p class="text-[10px] text-slate-400 font-semibold">PLATE #</p><p class="text-xs font-mono font-bold">${drv.plateNumber}</p></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="state.drivers.find(d=>d.id==='${drv.id}').isOnline=!${drv.isOnline};broadcastSync();renderAll()" class="py-2.5 rounded-xl text-xs font-bold ${drv.isOnline ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}">${drv.isOnline ? "Online (In Queue)" : "Offline"}</button>
+            <button onclick="state.demoMode=!state.demoMode;renderAll()" class="py-2.5 rounded-xl text-xs font-bold border ${state.demoMode ? "bg-indigo-50 border-indigo-300 text-indigo-700" : "bg-white border-slate-200 text-slate-600"}">Demo GPS: ${state.demoMode ? "ON" : "OFF"}</button>
+          </div>
+        </div>
+        ${state.activeTrip && state.activeTrip.status === "searching" && !sameToda ? `
+          <div class="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-600">
+            Active request is for <b>${state.activeTrip.pickupToda}</b>. Franchise rule: you can only pick up in <b>${drv.todaName}</b>.
+          </div>
+        ` : ""}
+        ${canAccept ? `
+          <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-black text-amber-900 uppercase">${drv.todaName} Ride Request!</span>
+              <span class="text-lg font-black text-emerald-700">₱${state.activeTrip.fare}</span>
+            </div>
+            <div class="text-xs space-y-1 text-slate-700">
+              <p><b>Pickup:</b> ${state.activeTrip.pickup.label}</p>
+              <p><b>Note:</b> "${state.activeTrip.landmarkNote}"</p>
+              <p><b>Drop-off:</b> ${state.activeTrip.dropoff.label}</p>
+              <p><b>Payment:</b> ${state.activeTrip.paymentMethod === "gcash" ? "GCash / Maya" : "Cash"}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="resetTrip()" class="py-2.5 rounded-xl bg-white border border-slate-300 text-xs font-bold">Decline</button>
+              <button onclick="acceptTrip('${drv.id}')" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Accept Ride</button>
+            </div>
+          </div>
+        ` : ""}
+        ${isMine ? `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="flex justify-between text-xs font-bold"><span>ACTIVE TRIP • ${state.activeTrip.id}</span><span class="text-emerald-700">₱${state.activeTrip.fare} (${state.activeTrip.paymentMethod === "gcash" ? "GCash" : "Cash"})</span></div>
+            ${state.activeTrip.status === "assigned" ? `<button onclick="advanceTrip()" class="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm">I've Arrived at Pickup</button>` : ""}
+            ${state.activeTrip.status === "arrived" ? `<button onclick="advanceTrip()" class="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">Start Tricycle Trip</button>` : ""}
+            ${state.activeTrip.status === "ongoing" ? `<button onclick="advanceTrip()" class="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-sm">Complete & Confirm ₱${state.activeTrip.fare}</button>` : ""}
+            ${state.activeTrip.status === "completed" ? `<p class="text-center text-xs font-bold text-emerald-700">Trip Completed & Payment Confirmed</p>` : ""}
+          </div>
+        ` : (!canAccept && !(state.activeTrip && state.activeTrip.status === "searching" && !sameToda) ? `<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center text-xs text-slate-500">${drv.isOnline ? `Waiting in ${drv.todaName} queue...` : "You are currently Offline."}</div>` : "")}
+      `;
+
+      // Admin View
+      document.getElementById("view-admin").innerHTML = `
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">TODA Fare Matrix (CBSUA–Pili)</h2>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Shared Base Fare (₱)</label><input type="number" value="${state.fareRules.baseFare}" onchange="state.fareRules.baseFare=Number(this.value)||0;recalculateFare();broadcastSync()" class="w-full font-bold border rounded-xl px-3 py-2 bg-slate-50"/></div>
+            <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Base Distance (km)</label><input type="number" step="0.5" value="${state.fareRules.baseKm}" onchange="state.fareRules.baseKm=Number(this.value)||0;recalculateFare();broadcastSync()" class="w-full font-bold border rounded-xl px-3 py-2 bg-slate-50"/></div>
+            <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Solo Base Fare (₱)</label><input type="number" value="${state.fareRules.soloBaseFare}" onchange="state.fareRules.soloBaseFare=Number(this.value)||25;recalculateFare();broadcastSync()" class="w-full font-bold border rounded-xl px-3 py-2 bg-slate-50"/></div>
+            <div><label class="text-[11px] font-semibold text-slate-500 block mb-1">Solo CBSUA–Centro (₱)</label><input type="number" value="${state.fareRules.soloMaxFare}" onchange="state.fareRules.soloMaxFare=Number(this.value)||30;recalculateFare();broadcastSync()" class="w-full font-bold border rounded-xl px-3 py-2 bg-slate-50"/></div>
+          </div>
+        </section>
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
+          <h2 class="text-sm font-bold text-slate-800">TODA Driver & License Verification</h2>
+          <div class="divide-y divide-slate-100">
+            ${state.drivers.map((d) => `
+              <div class="py-2.5 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-slate-800">${d.name} <span class="text-emerald-700">#${d.bodyNumber}</span></p>
+                  <p class="text-[11px] text-slate-500">${d.todaName} • Plate ${d.plateNumber} • Lic: ${d.licenseNumber || "N/A"}</p>
+                </div>
+                <button onclick="state.drivers.find(x=>x.id==='${d.id}').isVerified=!${d.isVerified};broadcastSync();renderAll()" class="text-[11px] font-bold px-3 py-1.5 rounded-xl ${d.isVerified ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${d.isVerified ? "Verified" : "Unverified"}</button>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
+          <h2 class="text-sm font-bold text-slate-800">Completed Trips (${state.tripHistory.length})</h2>
+          ${state.tripHistory.length === 0 ? `<p class="text-xs text-slate-500">No completed trips yet.</p>` : state.tripHistory.map((t) => `<div class="text-xs bg-slate-50 p-2.5 rounded-xl flex justify-between"><span><b>${t.id}</b> (${t.rideType}, ${t.paymentMethod || "cash"}) • ${t.distanceKm} km</span><b class="text-emerald-700">₱${t.fare}</b></div>`).join("")}
+        </section>
+      `;
+    }
+
+    // Real-time Cross-Tab Sync (BroadcastChannel + localStorage) + Live GPS & Auto-Dispatch
+    const STORAGE_KEY = "grabtoda_pili_rt_v1";
+    const rtChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("grabtoda-pili-rt") : null;
+
+    function broadcastSync() {
+      const payload = {
+        activeTrip: state.activeTrip,
+        tripHistory: state.tripHistory,
+        drivers: state.drivers,
+        fareRules: state.fareRules,
+        liveEtaMin: state.liveEtaMin
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch {}
+      if (rtChannel) rtChannel.postMessage(payload);
+    }
+
+    function applySyncPayload(payload) {
+      if (!payload) return;
+      state.activeTrip = payload.activeTrip || null;
+      state.tripHistory = payload.tripHistory || [];
+      if (Array.isArray(payload.drivers)) state.drivers = payload.drivers;
+      if (payload.fareRules) state.fareRules = payload.fareRules;
+      state.liveEtaMin = payload.liveEtaMin ?? null;
+      recalculateFare();
+      renderAll();
+    }
+
+    if (rtChannel) {
+      rtChannel.onmessage = (ev) => applySyncPayload(ev.data);
+    }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try { applySyncPayload(JSON.parse(ev.newValue)); } catch {}
+      }
+    });
+
+    // Update Zone Status badge whenever route recalculates
+    const _origRecalc = recalculateFare;
+    recalculateFare = function () {
+      _origRecalc();
+      const zoneEl = document.getElementById("zone-status");
+      if (!zoneEl) return;
+      const pDist = haversineKm(state.pickup, ZONE_CENTER);
+      const dDist = haversineKm(state.dropoff, ZONE_CENTER);
+      const inZone = pDist <= ZONE_CENTER.radiusKm && dDist <= ZONE_CENTER.radiusKm;
+      zoneEl.className = inZone
+        ? "text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-between"
+        : "text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between";
+      zoneEl.innerHTML = inZone
+        ? `<span>CBSUA–Pili TODA Zone (${ZONE_CENTER.radiusKm} km radius)</span><span class="text-[10px] font-bold uppercase">In Zone</span>`
+        : `<span>Outside CBSUA–Pili Zone (${Math.max(pDist, dDist).toFixed(1)} km)</span><span class="text-[10px] font-bold uppercase">Special Rate</span>`;
+    };
+
+    function shareRideDetails() {
+      const t = state.activeTrip;
+      if (!t || !t.driverId) return;
+      const drv = state.drivers.find((d) => d.id === t.driverId);
+      const text = `GrabToda Ride (${t.id}): ${drv.name} | ${drv.todaName} Body #${drv.bodyNumber} | Plate ${drv.plateNumber} | Pickup: ${t.pickup.label} -> ${t.dropoff.label}`;
+      if (navigator.share) {
+        navigator.share({ title: "GrabToda Ride Details", text }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert("Ride details copied! Share with family/friends:\n\n" + text));
+      } else {
+        alert(text);
+      }
+    }
+
+    function triggerSOS() {
+      const t = state.activeTrip;
+      const drv = t && t.driverId ? state.drivers.find((d) => d.id === t.driverId) : null;
+      alert(`SOS ALERT SENT to Pili TODA Dispatch HQ!\n\nTrip: ${t ? t.id : "N/A"}\nDriver: ${drv ? `${drv.name} (${drv.todaName} #${drv.bodyNumber}, Plate ${drv.plateNumber})` : "N/A"}\nLocation: ${t ? t.pickup.label : "CBSUA Pili"}`);
+    }
+
+    // Wrap trip actions to broadcast in real time
+    const _origBook = bookTricycle;
+    bookTricycle = function () {
+      _origBook();
+      broadcastSync();
+      // Auto-match #1 in line of the pickup's TODA after 2.5s if Auto-Dispatch is ON
+      if (state.autoDispatch) {
+        setTimeout(() => {
+          if (state.activeTrip && state.activeTrip.status === "searching") {
+            const ready = state.drivers
+              .filter((d) => d.isOnline && d.isVerified && d.todaName === state.activeTrip.pickupToda)
+              .sort((a, b) => (a.queueOrder || 99) - (b.queueOrder || 99));
+            if (ready.length > 0) acceptTrip(ready[0].id);
+          }
+        }, 2500);
+      }
+    };
+
+    const _origAccept = acceptTrip;
+    acceptTrip = function (driverId) {
+      _origAccept(driverId);
+      const drv = state.drivers.find((d) => d.id === driverId);
+      if (drv) {
+        state.liveEtaMin = Math.max(1, Math.round((haversineKm(drv, state.pickup) / 20) * 60));
+      }
+      broadcastSync();
+      renderAll();
+    };
+
+    const _origAdvance = advanceTrip;
+    advanceTrip = function () {
+      _origAdvance();
+      broadcastSync();
+    };
+
+    const _origReset = resetTrip;
+    resetTrip = function () {
+      state.liveEtaMin = null;
+      _origReset();
+      broadcastSync();
+    };
+
+    // Real-time GPS & Driver Patrol Stepper (1.2s tick)
+    let simStep = 0;
+    setInterval(() => {
+      if (!state.demoMode) return;
+
+      // Idle online drivers gently patrol around their TODA post
+      if (!state.activeTrip || state.activeTrip.status === "searching" || state.activeTrip.status === "completed") {
+        state.drivers.forEach((d, idx) => {
+          if (!d.isOnline || !d.isVerified) return;
+          const angle = (Date.now() / 3000) + idx * 1.7;
+          d.lat = Number((d.lat + Math.sin(angle) * 0.00018).toFixed(5));
+          d.lng = Number((d.lng + Math.cos(angle) * 0.00018).toFixed(5));
+        });
+        renderDriverMarkers();
+        return;
+      }
+
+      const drv = state.drivers.find((d) => d.id === state.activeTrip.driverId);
+      if (!drv) return;
+
+      if (state.activeTrip.status === "assigned") {
+        // Move driver toward pickup in real time
+        const dLat = state.pickup.lat - drv.lat;
+        const dLng = state.pickup.lng - drv.lng;
+        const dist = haversineKm(drv, state.pickup);
+        if (dist < 0.08) {
+          drv.lat = state.pickup.lat;
+          drv.lng = state.pickup.lng;
+          state.liveEtaMin = 0;
+        } else {
+          drv.lat = Number((drv.lat + dLat * 0.28).toFixed(5));
+          drv.lng = Number((drv.lng + dLng * 0.28).toFixed(5));
+          state.liveEtaMin = Math.max(1, Math.round((dist / 20) * 60));
+        }
+        renderDriverMarkers();
+      } else if (state.activeTrip.status === "ongoing" && state.routeCoords.length >= 2) {
+        simStep = (simStep + 1) % state.routeCoords.length;
+        const [lat, lng] = state.routeCoords[simStep];
+        drv.lat = lat;
+        drv.lng = lng;
+        renderDriverMarkers();
+      }
+    }, 1200);
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) applySyncPayload(JSON.parse(saved));
+    } catch {}
+
+    populateSelects();
+    updateRoute();
+    renderAll();
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

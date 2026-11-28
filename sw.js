@@ -1,5 +1,5 @@
-const CACHE_NAME = "grabtoda-pili-v2";
-const ASSETS = ["./preview.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "grabtoda-pili-v3";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

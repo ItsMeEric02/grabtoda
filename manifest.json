@@ -2,7 +2,7 @@
   "name": "GrabToda — CBSUA Pili",
   "short_name": "GrabToda",
   "description": "TODA-Exclusive Tricycle Dispatch for CBSUA Pili (Naga-Pili Boundary to Centro Pili)",
-  "start_url": "./preview.html",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#047857",
